@@ -10,7 +10,7 @@ permissions: {}
 env:
   IMAGE: ghcr.io/andreymir/cli-proxy-api
   # Reviewed commit of router-for-me/models embedded into the image.
-  MODELS_REPOSITORY_REF: 829b3b7f5cb34ca0c568d753e481ae0e054b206b
+  MODELS_REPOSITORY_REF: 0e626dade8ad922a36239ad098f2df6eb7c6bfa0
 
 jobs:
   image_amd64:
@@ -28,10 +28,22 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Test patched packages
-        run: go test ./sdk/access/... ./internal/access/... ./internal/runtime/executor/... ./cmd/server/... ./internal/api/... ./sdk/cliproxy/... -skip '^(TestCodexExecutorRefresh_(MissingPlanTypeDefaultsToFree|EmptyAttributesSnapshotIsolation)|TestModelsWithClientVersionReturnsCodexCatalog)$'
+      - name: Check that the CLI and SDK do not start provider version pollers
+        run: |
+          if git grep -nE 'Start(Antigravity|XAI)VersionUpdater[[:alpha:]]*\(' -- cmd/server sdk/cliproxy ':!**/*_test.go'; then
+            echo 'Unexpected provider version poller in server startup code' >&2
+            exit 1
+          fi
       - name: Refresh models catalog
         run: bash .github/scripts/refresh-model-catalogs.sh
+      - name: Test patched packages
+        run: |
+          # The pinned Codex catalog requires 0.144 for GPT-5.5. The upstream
+          # assertion expects 0.124 from the catalog checked into CLIProxyAPI.
+          go test ./sdk/access/... ./internal/access/... ./internal/runtime/executor/... \
+            ./cmd/server/... ./internal/api/... ./sdk/cliproxy/... ./internal/misc/... \
+            ./internal/watcher/... ./sdk/auth/... ./sdk/api/handlers/... \
+            -skip '^TestModelsWithClientVersionReturnsCodexCatalog$'
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Log in to GHCR
