@@ -65,7 +65,7 @@ func (h *OpenAIAPIHandler) Models() []map[string]any {
 func (h *OpenAIAPIHandler) OpenAIModels(c *gin.Context) {
 	if _, ok := c.Request.URL.Query()["client_version"]; ok {
 		clientVersion := c.Query("client_version")
-		catalog := h.codexClientModelsResponse(clientVersion)
+		catalog := forkTailorCodexClientCatalog(h.codexClientModelsResponse(clientVersion), registry.GetGlobalRegistry().GetModelProviders)
 		h.ApplyDecisionsModelCapabilities(c, catalog, nil)
 		body, errMarshal := codexmodels.MarshalCompact(catalog)
 		if errMarshal != nil {

@@ -40,10 +40,16 @@ jobs:
         run: |
           # The pinned Codex catalog requires 0.144 for GPT-5.5. The upstream
           # assertion expects 0.124 from the catalog checked into CLIProxyAPI.
+          # The fork drops Claude-only models from the Codex client catalog
+          # (sdk/api/handlers/openai/codex_client_models_fork.go). The skipped
+          # upstream tests assert that Claude rows appear in that catalog; the
+          # apply_patch matrix still runs for every non-Claude provider.
           go test ./sdk/access/... ./internal/access/... ./internal/runtime/executor/... \
             ./cmd/server/... ./internal/api/... ./sdk/cliproxy/... ./internal/misc/... \
             ./internal/watcher/... ./sdk/auth/... ./sdk/api/handlers/... \
-            -skip '^TestModelsWithClientVersionReturnsCodexCatalog$'
+            -skip '^(TestModelsWithClientVersionReturnsCodexCatalog|TestModelsForCPAClientSerializesWebSearchCapabilities|TestApplyPatchBridgeLiveHTTPPreviewMatrix)$'
+          go test ./internal/runtime/executor/ -run '^TestApplyPatchBridgeLiveHTTPPreviewMatrix$' \
+            -skip '^TestApplyPatchBridgeLiveHTTPPreviewMatrix$/^claude'
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Log in to GHCR
