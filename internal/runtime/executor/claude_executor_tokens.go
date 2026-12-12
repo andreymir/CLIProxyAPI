@@ -220,7 +220,7 @@ func (e *ClaudeExecutor) countTokensUpstream(ctx context.Context, auth *cliproxy
 				return cliproxyexecutor.Response{}, errSystem
 			}
 		}
-		relocateClaudeSystemPromptForCountTokensWithPolicyDoc(doc, settings.strictMode, explicitCacheMode, !policy.OAuth)
+		relocateClaudeSystemPromptForCountTokensWithPolicyDoc(doc, settings.strictMode, explicitCacheMode, !policy.OAuth, settings.callerSystemAsReminder)
 		if matcher := settings.buildSensitiveWordMatcher(); matcher != nil {
 			helps.ObfuscateSensitiveWordsDoc(doc, matcher)
 		}
@@ -233,6 +233,7 @@ func (e *ClaudeExecutor) countTokensUpstream(ctx context.Context, auth *cliproxy
 	if !explicitCacheMode {
 		normalizeCacheControlTTLDoc(doc)
 	}
+	normalizeCacheControlScopeDoc(doc)
 
 	if fp.MCPAlias && cloaked {
 		mcpAliases := resolveClaudeMCPAliasOptions(ctx, opts.Metadata, req.Metadata)
