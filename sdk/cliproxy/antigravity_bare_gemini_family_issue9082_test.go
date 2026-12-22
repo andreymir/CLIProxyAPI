@@ -220,8 +220,9 @@ func TestAntigravityBareGeminiFamilyHTTPStreamEndToEndIssue9082(t *testing.T) {
 	svc.registerModelsForAuth(t.Context(), auth)
 	svc.WaitAntigravityProbes()
 
+	cfg.APIKeys = []string{"test-key"}
 	apiServer := api.NewServer(cfg, manager, access.NewManager(), filepath.Join(cfg.AuthDir, "config.yaml"))
-	httpHandler := apiServer.Handler()
+	httpHandler := withTestAccessKey(apiServer.Handler())
 
 	// 1. /v1beta/models lists the bare Gemini family ID.
 	listRec := httptest.NewRecorder()
@@ -478,8 +479,9 @@ func TestAntigravityBareGeminiFamilyReviewRegressionsIssue9082(t *testing.T) {
 			t.Fatalf("manager.Update(B disabled): %v", errUpd)
 		}
 
+		cfg.APIKeys = []string{"test-key"}
 		apiServer := api.NewServer(cfg, manager, access.NewManager(), filepath.Join(cfg.AuthDir, "config.yaml"))
-		httpHandler := apiServer.Handler()
+		httpHandler := withTestAccessKey(apiServer.Handler())
 
 		popCaptured := func(label string) ojson.Result {
 			t.Helper()
@@ -704,5 +706,13 @@ func TestAntigravityBareGeminiFamilyReviewRegressionsIssue9082(t *testing.T) {
 		if selLow.ID != "gemini-5-mixed-low" || selLow.Enum != "MODEL_M910" || selLow.MaxOutputTokens != 65536 {
 			t.Fatalf("SelectAntigravityModel(mixed low) = %+v, want gemini-5-mixed-low / MODEL_M910 / MaxOutputTokens=65536", selLow)
 		}
+	})
+}
+
+// withTestAccessKey authenticates requests now that the fork's API fails closed.
+func withTestAccessKey(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("Authorization", "Bearer test-key")
+		next.ServeHTTP(w, r)
 	})
 }
