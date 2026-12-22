@@ -10,7 +10,7 @@ permissions: {}
 env:
   IMAGE: ghcr.io/andreymir/cli-proxy-api
   # Reviewed commit of router-for-me/models embedded into the image.
-  MODELS_REPOSITORY_REF: b30df53b3983d148b88c6cd3e35437ba1f5ea1ee
+  MODELS_REPOSITORY_REF: a918a02c18ad35b014a273d4b2d859d4aeaf08d7
 
 jobs:
   image_amd64:
